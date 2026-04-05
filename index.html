@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未来へのタイムカプセル</title>
+    <style>
+        :root {
+            --sakura-pink: #ffb7c5;
+            --sakura-light: #fff5f7;
+            --sakura-dark: #d81b60;
+            --teacher-gold: #fbc02d;
+        }
+
+        body {
+            font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
+            background-color: var(--sakura-light);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='%23ffdae0' fill-opacity='0.3' d='M10 30c0 10-10 10-10 20s10 10 10 20-10 10-10 20 10 10 10 20M110 30c0 10-10 10-10 20s10 10 10 20-10 10-10 20 10 10 10 20'/%3E%3C/svg%3E");
+            display: flex; justify-content: center; padding: 20px; color: #444;
+        }
+
+        .card {
+            background: white; padding: 30px; border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05); max-width: 650px; width: 100%;
+            border: 4px solid var(--sakura-pink); position: relative;
+        }
+
+        .title-area {
+            background-color: var(--sakura-pink); color: white; text-align: center;
+            padding: 15px; border-radius: 20px; margin-bottom: 25px; font-size: 20px; font-weight: bold;
+        }
+        
+        .section {
+            background: #fff; border: 1px solid #f8d7da; padding: 20px;
+            border-radius: 15px; margin-bottom: 20px;
+        }
+
+        label {
+            display: block; font-weight: bold; margin-bottom: 12px; color: var(--sakura-dark);
+            border-left: 5px solid var(--sakura-pink); padding-left: 10px; font-size: 18px;
+        }
+
+        textarea {
+            width: 100%; height: 200px; border: 2px solid #eee; border-radius: 10px;
+            padding: 15px; box-sizing: border-box; font-size: 16px; line-height: 1.6;
+        }
+
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        
+        button { padding: 15px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .save-btn { background-color: #ff80ab; color: white; }
+        .backup-btn { background-color: #81c784; color: white; }
+        button:hover { opacity: 0.8; }
+
+        .locked-screen {
+            text-align: center; padding: 40px 20px;
+        }
+        .lock-icon { font-size: 60px; margin-bottom: 20px; display: block; }
+        .timer-text { color: var(--sakura-dark); font-weight: bold; margin: 15px 0; font-size: 1.2em; }
+
+        .msg-box {
+            margin-top: 20px; padding: 25px; border-radius: 15px; border: 2px solid var(--sakura-pink);
+            background: #fffafb; line-height: 1.8; animation: fadeIn 2s ease-in;
+        }
+        .teacher-box { border: 4px double var(--teacher-gold); background: #fffdf5; margin-top: 30px; }
+        .msg-title { font-weight: bold; color: var(--sakura-dark); border-bottom: 2px solid var(--sakura-pink); display: inline-block; margin-bottom: 15px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .backup-area { margin-top: 30px; font-size: 12px; color: #888; border-top: 1px dashed #ccc; padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="app-content">
+        </div>
+</div>
+
+<script>
+    // 【設定】開封日：2028年3月17日 午前9時（卒業式前日）
+    const UNLOCK_DATE = new Date("2028-03-17T09:00:00");
+    const SAVE_KEY = 'sakuraCapsule_5th_Grade';
+
+    function render() {
+        const now = new Date();
+        const savedData = localStorage.getItem(SAVE_KEY);
+        const app = document.getElementById('app-content');
+
+        // すでに保存データがある場合
+        if (savedData) {
+            // 開封日より前なら「ロック画面」
+            if (now < UNLOCK_DATE) {
+                app.innerHTML = `
+                    <div class="title-area">タイムカプセルは封印されました</div>
+                    <div class="locked-screen">
+                        <span class="lock-icon">🔒</span>
+                        <p>みんなのメッセージは、安全に守られています。<br>次に開けるのは、卒業式前日です。</p>
+                        <div class="timer-text">🌸 2028年3月17日にお会いしましょう 🌸</div>
+                        <p style="font-size:12px; color:#999;">※パソコンをかえたり、履歴（りれき）を消したりすると、中身が消えてしまいます。下のボタンから「バックアップ」を保存しておこう！</p>
+                        <button class="backup-btn" onclick="downloadBackup()" style="width:100%; margin-top:20px;">💾 バックアップファイルを保存する</button>
+                    </div>
+                    <div class="backup-area">
+                        <p>【バックアップから もどす】</p>
+                        <input type="file" onchange="loadBackup(event)">
+                    </div>
+                `;
+            } 
+            // 開封日を過ぎたら「メッセージ表示」
+            else {
+                const data = JSON.parse(savedData);
+                app.innerHTML = `
+                    <div class="title-area">🌸 ついに開封！卒業おめでとう 🌸</div>
+                    <div class="msg-box">
+                        <div class="msg-title">【3年生の自分からのメッセージ】</div>
+                        <div style="white-space:pre-wrap;">${data.msg || data.msg3}</div>
+                    </div>
+                    <div class="msg-box teacher-box">
+                        <div class="msg-title" style="color:#b8860b;">🌟 三浦先生からの祝辞</div>
+                        <div style="white-space:pre-wrap; font-weight:bold;">みなさん、ご卒業おめでとうございます。３年生の時、担任をしました三浦先生です。覚えていますか？この祝辞は３年前に書いていますが、今も君たちを遠くから応援し、心から卒業を嬉しく思っています。みんなと過ごした１年間は、先生にとってずっと宝物です。中学校でも、自分から周りを幸せにできる人でいてください。いつまでも私たちは仲間です。頑張ってください😊</div>
+                    </div>
+                    <button class="backup-btn" onclick="if(confirm('中身を消して作りなおしますか？')){localStorage.clear(); location.reload();}" style="margin-top:30px; background:#ccc;">カプセルを空にする（データ削除）</button>
+                `;
+            }
+        } 
+        // まだ保存していない場合（入力画面）
+        else {
+            app.innerHTML = `
+                <div class="title-area">2年後の自分へのタイムカプセル</div>
+                <div class="section">
+                    <label>小学校卒業をむかえる自分へ</label>
+                    <textarea id="gradMessage" placeholder="2年後の自分はどうなっているかな？今の自分からの応援を書いてね。"></textarea>
+                </div>
+                <div class="btn-group">
+                    <button class="save-btn" onclick="saveData()">🌸 保存して封印する</button>
+                    <button class="backup-btn" onclick="downloadBackup()">💾 ファイルに保存</button>
+                </div>
+                <p style="font-size:12px; color:red; margin-top:15px; text-align:center;">※一度「保存」すると、卒業式前日まで二度と開けません！</p>
+                <div class="backup-area">
+                    <p>【バックアップから もどす】</p>
+                    <input type="file" onchange="loadBackup(event)">
+                </div>
+            `;
+        }
+    }
+
+    function saveData() {
+        const text = document.getElementById('gradMessage').value;
+        if (!text) return alert("メッセージを書いてね！");
+        if (confirm("一度保存すると、2028年3月17日まで見られなくなります。本当によろしいですか？")) {
+            const data = { msg: text };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            render();
+        }
+    }
+
+    function downloadBackup() {
+        const data = localStorage.getItem(SAVE_KEY);
+        if (!data) return alert("まずはメッセージを書いて保存してね");
+        const blob = new Blob([data], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '卒業タイムカプセル_バックアップ.json';
+        a.click();
+    }
+
+    function loadBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            localStorage.setItem(SAVE_KEY, e.target.result);
+            alert("データを読み込みました。");
+            render();
+        };
+        reader.readAsText(file);
+    }
+
+    window.onload = render;
+</script>
+
+</body>
+</html>
